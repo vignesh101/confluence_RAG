@@ -32,7 +32,8 @@ class ConfluenceClient:
 
         proxies: Optional[dict[str, str]] = None
         if settings.proxy_url:
-            proxies = {"http": settings.proxy_url, "https": settings.proxy_url}
+            # httpx expects proxy mapping keys as URL forms (e.g., "http://", "https://")
+            proxies = {"http://": settings.proxy_url, "https://": settings.proxy_url}
 
         self._client = httpx.Client(
             base_url=settings.confluence_base_url,
@@ -64,34 +65,50 @@ class ConfluenceClient:
                 parts.append(f'space = "{space_key}"')
             cql = " and ".join(parts)
 
-        params = {"cql": cql, "limit": str(limit)}
-        # Confluence Cloud commonly uses /wiki/rest/api/...; we rely on provided base_url
-        resp = self._client.get("/rest/api/search", params=params)
-        resp.raise_for_status()
-        data = resp.json()
-
-        # Normalize results
+        # Paginated fetch: loop until we collect the requested number of items
         items: list[dict[str, Any]] = []
-        for r in data.get("results", []):
-            title = None
-            url = None
-            try:
-                content = r.get("content") or {}
-                title = content.get("title")
-                links = r.get("_links") or {}
-                base = links.get("base")
-                webui = links.get("webui")
-                if base and webui:
-                    url = f"{base}{webui}"
-            except Exception:
-                pass
-            items.append({
-                "title": title,
-                "url": url,
-                "raw": r,
-            })
+        start = 0
+        # Confluence commonly allows up to 100 per page; keep a conservative page size
+        # to avoid surprises and honor the remaining requested results.
+        while len(items) < limit:
+            page_size = min(50, max(1, limit - len(items)))
+            params = {"cql": cql, "limit": str(page_size), "start": str(start)}
+            # Confluence Cloud commonly uses /wiki/rest/api/...; we rely on provided base_url
+            resp = self._client.get("/rest/api/search", params=params)
+            resp.raise_for_status()
+            data = resp.json()
 
-        return {"results": items, "cql": cql}
+            results = data.get("results", []) or []
+            if not results:
+                break
+
+            # Normalize results for each page
+            for r in results:
+                title = None
+                url = None
+                try:
+                    content = r.get("content") or {}
+                    title = content.get("title")
+                    links = r.get("_links") or {}
+                    base = links.get("base")
+                    webui = links.get("webui")
+                    if base and webui:
+                        url = f"{base}{webui}"
+                except Exception:
+                    pass
+                items.append({
+                    "title": title,
+                    "url": url,
+                    "raw": r,
+                })
+
+            start += len(results)
+
+            # Safety: if API returns fewer than requested page_size, assume no more pages
+            if len(results) < page_size:
+                break
+
+        return {"results": items[:limit], "cql": cql, "count": len(items[:limit])}
 
     # Get page by ID with optional expand
     def get_page(self, page_id: str, expand: str = "body.storage") -> dict[str, Any]:
@@ -127,4 +144,3 @@ class ConfluenceClient:
             "storage_html": storage_html,
             "raw": data,
         }
-

@@ -46,9 +46,9 @@ def get_tools_definitions() -> list[ToolDefinition]:
                     "limit": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 50,
+                        "maximum": 500,
                         "default": 5,
-                        "description": "Max number of results",
+                        "description": "Max number of results (paginated)",
                     },
                     "cql": {
                         "type": "string",
@@ -194,4 +194,3 @@ def root() -> dict[str, Any]:
 @app.get("/healthz")
 def healthz() -> dict[str, Any]:
     return {"ok": True}
-

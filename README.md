@@ -28,7 +28,7 @@ Configuration
   - `CONFLUENCE_BASE_URL` (required): Base URL to your Confluence (e.g., `https://your-domain.atlassian.net/wiki`).
   - `CONFLUENCE_ACCESS_TOKEN` (required): Confluence API token or PAT.
   - `CONFLUENCE_EMAIL` (optional): Email/username for Basic Auth with API token (Atlassian Cloud).
-  - `PROXY_URL` (optional): Proxy URL for outbound requests (applies to http/https).
+  - `PROXY_URL` (optional): Proxy URL for outbound requests (applies to http/https). Must include scheme, e.g. `http://username:password@hostname:port` or `http://hostname:port`.
   - `DISABLE_SSL_VERIFY` (optional, default: `true`): If `true`, disables TLS/SSL verification for outbound requests.
 
 Auth Notes
@@ -45,7 +45,7 @@ Endpoints
 Examples
 - Search:
   - `POST /v1/tools/call` with body:
-    `{ "tool_name": "confluence_search", "arguments": { "query": "project plan", "limit": 5 } }`
+    `{ "tool_name": "confluence_search", "arguments": { "query": "project plan", "limit": 100 } }` (supports pagination up to 500)
 - Get page:
   - `POST /v1/tools/confluence_get_page` with body:
     `{ "page_id": "123456" }`
@@ -53,4 +53,3 @@ Examples
 Development
 - Format/lint as needed. No specific formatter enforced here.
 - Network access is required for live Confluence calls.
-

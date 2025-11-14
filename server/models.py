@@ -29,7 +29,7 @@ class ConfluenceSearchArgs(BaseModel):
     space_key: Optional[str] = Field(
         None, description="Restrict search to a Confluence space key"
     )
-    limit: int = Field(5, ge=1, le=50, description="Maximum number of results")
+    limit: int = Field(5, ge=1, le=500, description="Maximum number of results (paginated)")
     cql: Optional[str] = Field(None, description="Raw CQL to use (overrides other args)")
 
 
@@ -39,4 +39,3 @@ class ConfluenceGetPageArgs(BaseModel):
         "body.storage",
         description="Comma-separated expand fields (e.g., body.storage,version,space)",
     )
-
